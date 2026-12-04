@@ -197,7 +197,7 @@ def home_page(state: State)-> Page:
         bill_elements.append(create_box(bill))
 
     return create_page(state, [
-        change_text_align(Header("Budget Buddy: Home"), "center"),
+        change_text_align(Header("Budget Buddy"), "center"),
         change_text_align(Text("Welcome to Budget Buddy!"), "center"),
         change_text_align(Text(state.message), "center"),
 
@@ -264,16 +264,24 @@ def bills_page(state: State)-> Page:
     state.message = "Please input a name, price, and status of your bill."
 
     return create_page(state, [
-            change_text_align(Header("Bills"), "center"),
-            "\n", state.message,
+            change_text_align(Header("Bills Menu"), "center"),
             "\n",
+
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+
+            "\n",
+            state.message,
+            "\n",
+            
             "Bill Name:", TextBox("name", "", "text"),
             "\n",
             "Bill Price:", TextBox("price", 0.0, "number"),
             "\n",
             "Paid?:", SelectBox("paid", ["Yes", "No"]),
             "\n",
-            Button("Cancel", "home_page"),
             Button("Add", "create_bill")
         ])
 
@@ -333,14 +341,23 @@ def get_paid_bills(state: State)-> list[Bill]:
 
 @route
 def budget_page(state: State)-> Page:
-    state.message = "Please enter your budget for the month. This will calculate how much is left over by deducting the paid bills only."
+    state.message = "Please enter your budget for the month. This will calculate how much of your budget is left."
     return create_page(state, [
-        change_text_align(Header("Settings Menu"), "center"),
+        change_text_align(Header("Budgeting Menu"), "center"),
+        
+        "\n",
+
+        Button("Home", "home_page"),
+        Button("Bills", "bills_page"),
+        Button("Budgeting", "budget_page"),
+        Button("Settings", "settings_page"),
+
+        "\n",
+                
         change_text_align(Text(state.message), "center"),
         "\n",
         "Budget: ", TextBox("budget", 0.0, "number"),
         "\n",
-        Button("Cancel", "home_page"),
         Button("Calculate", "calculate_budget")
     ])
 
@@ -348,27 +365,45 @@ def budget_page(state: State)-> Page:
 @route
 def calculate_budget(state: State, budget: float)-> Page:
     state.budget = budget
+    
     paid_bills = get_paid_bills(state)
-    total = 0
+    paid_bills_total = 0
+
+    all_bills_total = 0
+    
     
     for bill in paid_bills:
-        total += bill.price
+        paid_bills_total += bill.price
     
-    leftover_amt = state.budget - total
+    for bill in state.bills:
+        all_bills_total += bill.price
     
-    text_msg = "Please enter your budget for the month. This will calculate how much of your budget is left by deducting the paid bills."
-    state.message = "Your leftover budget is: " + str(leftover_amt)
+    state.message = "Please enter your budget for the month. This will calculate how much of your budget is left."
+    paid_bills_msg = "Your leftover budget only including paid bills: " + str(budget - paid_bills_total)
+    all_bills_msg = "Your total leftover budget including all bills: " + str(budget - all_bills_total)
     
     return create_page(state, [
-        change_text_align(Header("Settings Menu"), "center"),
-        change_text_align(Text(text_msg), "center"),
+        change_text_align(Header("Budgeting Menu"), "center"),
+        
         "\n",
-        "Budget: ", TextBox("budget", 0.0, "number"),
+
+        Button("Home", "home_page"),
+        Button("Bills", "bills_page"),
+        Button("Budgeting", "budget_page"),
+        Button("Settings", "settings_page"),
+
         "\n",
-        Button("Cancel", "home_page"),
+        
+        change_text_align(Text(state.message), "center"),
+        "\n",
+        "Budget: ", TextBox("budget", state.budget, "number"),
+        "\n",
         Button("Calculate", "calculate_budget"),
         "\n",
-        change_text_align(Text(state.message), "center")
+        change_text_align(Text(paid_bills_msg), "center"),
+        "\n",
+        change_text_align(Text(all_bills_msg), "center")
+
     ])
 
 
@@ -378,11 +413,20 @@ def settings_page(state: State)-> Page:
     state.message = "Edit settings to your preference."
     return create_page(state, [
         change_text_align(Header("Settings Menu"), "center"),
+        
+        "\n",
+
+        Button("Home", "home_page"),
+        Button("Bills", "bills_page"),
+        Button("Budgeting", "budget_page"),
+        Button("Settings", "settings_page"),
+
+        "\n",
+        
         change_text_align(Text(state.message), "center"),
         "\n",
         "Turn on dark mode", Button("Toggle", "toggle_dark_mode"),
         "\n",
-        Button("Return to home", "home_page"),
     ])
 
 
@@ -392,10 +436,7 @@ def toggle_dark_mode(state: State)-> Page:
     return settings_page(state)
 
 
-
-
-
-# Tests for all functions--------------------------------------------------------------------------------------------
+# Tests for all functions ------------------------------------------------
 
 # index
 assert_equal(
@@ -420,96 +461,167 @@ assert_equal(
 )
 
 
-#Assert_equal section--------------------------------------------------------------------------------------------------------
-# quiz_completed (no debt)
+# quiz_completed
+#No debt
 assert_equal(
-    quiz_completed(State([], "", 0.0, False, Settings(False)), False, 0.0, 50000.0, 10),
+    quiz_completed(
+        State([], "", 0.0, False, Settings(False)),
+        False, 0.0, 50000.0, 10
+    ),
     Page(State([], "", 0.0, True, Settings(False)), [
         change_text_align(Header("Financial Quiz"), "center"),
-        change_text_align(Text("Since you do not have a debt, I hope you can use this website for budgeting or any other reasons!"), "center"),
+        change_text_align(
+            Text("Since you do not have a debt, I hope you can use this website for budgeting or any other reasons!"),
+            "center"
+        ),
+        "\n",
+        Button("Next", "home_page")
+    ])
+)
+
+# Has debt
+assert_equal(
+    quiz_completed(
+        State([], "", 0.0, False, Settings(False)),
+        True, 12000.0, 60000.0, 10
+    ),
+    Page(State([], "", 0.0, True, Settings(False)), [
+        change_text_align(Header("Financial Quiz"), "center"),
+        change_text_align(
+            Text("Since you have a debt of $12000.0, based on your salary of $60000.0, I recommend you pay $500.0 per month toward your debts"),
+            "center"
+        ),
         "\n",
         Button("Next", "home_page")
     ])
 )
 
 
-# quiz_completed (has debt)
+# create_page
+# Light mode
 assert_equal(
-    quiz_completed(State([], "", 0.0, False, Settings(False)), True, 12000.0, 60000.0, 10),
-    Page(State([], "", 0.0, True, Settings(False)), [
-        change_text_align(Header("Financial Quiz"), "center"),
-        change_text_align(Text("Since you have a debt of $12000.0, based on your salary of $60000.0, I recommend you pay $500.0 per month toward your debts"), "center"),
-        "\n",
-        Button("Next", "home_page")
-    ])
-)
-
-
-# create_page (light mode)
-assert_equal(
-    create_page(State([], "", 0.0, False, Settings(False)), ["Test content"]),
+    create_page(
+        State([], "", 0.0, False, Settings(False)),
+        ["Test content"]
+    ),
     Page(State([], "", 0.0, False, Settings(False)), [
         Div("Test content", classes="light-mode")
     ])
 )
 
-
-# create_page (dark mode)
+# Dark mode
 assert_equal(
-    create_page(State([], "", 0.0, False, Settings(True)), ["Test content"]),
+    create_page(
+        State([], "", 0.0, False, Settings(True)),
+        ["Test content"]
+    ),
     Page(State([], "", 0.0, False, Settings(True)), [
         Div("Test content", classes="dark-mode")
     ])
 )
 
 
-# home_page (no bills)
+# home_page
+# No bills
 assert_equal(
     home_page(State([], "", 0.0, False, Settings(False))),
-    create_page(State([], "No bills created yet", 0.0, False, Settings(False)), [
-        change_text_align(Header("Budget Buddy: Home"), "center"),
-        change_text_align(Text("Welcome to Budget Buddy!"), "center"),
-        change_text_align(Text("No bills created yet"), "center"),
-        "\n",
-        Button("Home", "home_page"),
-        Button("Bills", "bills_page"),
-        Button("Budgeting", "budget_page"),
-        Button("Settings", "settings_page"),
-        Div(
-            style={
-                "display": "flex",
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "alignItems": "center",
-                "justifyContent": "center",
-                "gap": "15px",
-                "width": "100%"
-            }
-        )
-    ])
+    create_page(
+        State([], "No bills created yet", 0.0, False, Settings(False)),
+        [
+            change_text_align(Header("Budget Buddy"), "center"),
+            change_text_align(Text("Welcome to Budget Buddy!"), "center"),
+            change_text_align(Text("No bills created yet"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            Div(
+                style={
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "gap": "15px",
+                    "width": "100%"
+                }
+            )
+        ]
+    )
+)
+
+# With bills
+assert_equal(
+    home_page(State(
+        [Bill("1", "Electricity", 75.0, False)],
+        "",
+        0.0,
+        False,
+        Settings(False)
+    )),
+    create_page(
+        State(
+            [Bill("1", "Electricity", 75.0, False)],
+            "Here is your homepage",
+            0.0,
+            False,
+            Settings(False)
+        ),
+        [
+            change_text_align(Header("Budget Buddy"), "center"),
+            change_text_align(Text("Welcome to Budget Buddy!"), "center"),
+            change_text_align(Text("Here is your homepage"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            Div(
+                create_box(Bill("1", "Electricity", 75.0, False)),
+                style={
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "gap": "15px",
+                    "width": "100%"
+                }
+            )
+        ]
+    )
 )
 
 
 # create_box
+# Unpaid bill
 assert_equal(
     create_box(Bill("test-id", "Electricity", 75.0, False)),
     Div(
         Header("Name: Electricity"),
         Header("Price: $75.0"),
         Header("Paid: No"),
-        Button("Delete Electricity", "delete_bill", arguments=[("unique_id", "test-id")])
+        Button(
+            "Delete Electricity",
+            "delete_bill",
+            arguments=[("unique_id", "test-id")]
+        )
     )
 )
 
-
-# create_box (paid bill)
+# Paid bill
 assert_equal(
     create_box(Bill("test-id", "Internet", 60.0, True)),
     Div(
         Header("Name: Internet"),
         Header("Price: $60.0"),
         Header("Paid: Yes"),
-        Button("Delete Internet", "delete_bill", arguments=[("unique_id", "test-id")])
+        Button(
+            "Delete Internet",
+            "delete_bill",
+            arguments=[("unique_id", "test-id")]
+        )
     )
 )
 
@@ -517,34 +629,77 @@ assert_equal(
 # bills_page
 assert_equal(
     bills_page(State([], "", 0.0, False, Settings(False))),
-    create_page(State([], "Please input a name, price, and status of your bill.", 0.0, False, Settings(False)), [
-        change_text_align(Header("Bills"), "center"),
-        "\n",
-        "Please input a name, price, and status of your bill.",
-        "\n",
-        "Bill Name:", TextBox("name", "", "text"),
-        "\n",
-        "Bill Price:", TextBox("price", 0.0, "number"),
-        "\n",
-        "Paid?:", SelectBox("paid", ["Yes", "No"]),
-        "\n",
-        Button("Cancel", "home_page"),
-        Button("Add", "create_bill")
-    ])
+    create_page(
+        State(
+            [],
+            "Please input a name, price, and status of your bill.",
+            0.0,
+            False,
+            Settings(False)
+        ),
+        [
+            change_text_align(Header("Bills Menu"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            "\n",
+            "Please input a name, price, and status of your bill.",
+            "\n",
+            "Bill Name:", TextBox("name", "", "text"),
+            "\n",
+            "Bill Price:", TextBox("price", 0.0, "number"),
+            "\n",
+            "Paid?:", SelectBox("paid", ["Yes", "No"]),
+            "\n",
+            Button("Add", "create_bill")
+        ]
+    )
 )
 
 
 # delete_bill
+
+# Delete an existing bill
 assert_equal(
     delete_bill(
-        State([Bill("test-id", "Electricity", 75.0, False)], "", 0.0, False, Settings(False)),
+        State(
+            [Bill("test-id", "Electricity", 75.0, False)],
+            "",
+            0.0,
+            False,
+            Settings(False)
+        ),
         "test-id"
     ),
     home_page(State([], "No bills created yet", 0.0, False, Settings(False)))
 )
 
+# Attempt to delete a nonexistent bill
+assert_equal(
+    delete_bill(
+        State(
+            [Bill("different-id", "Electricity", 75.0, False)],
+            "",
+            0.0,
+            False,
+            Settings(False)
+        ),
+        "missing-id"
+    ),
+    home_page(State(
+        [Bill("different-id", "Electricity", 75.0, False)],
+        "Here is your homepage",
+        0.0,
+        False,
+        Settings(False)
+    ))
+)
+
 
 # get_paid_bills
+# Some bills paid
 assert_equal(
     get_paid_bills(State([
         Bill("1", "Electricity", 75.0, True),
@@ -557,8 +712,7 @@ assert_equal(
     ]
 )
 
-
-# get_paid_bills (no paid bills)
+# No bills paid
 assert_equal(
     get_paid_bills(State([
         Bill("1", "Electricity", 75.0, False),
@@ -567,23 +721,45 @@ assert_equal(
     []
 )
 
+# Empty bill list
+assert_equal(
+    get_paid_bills(State([], "", 0.0, False, Settings(False))),
+    []
+)
+
 
 # budget_page
+
 assert_equal(
     budget_page(State([], "", 0.0, False, Settings(False))),
-    create_page(State([], "Please enter your budget for the month. This will calculate how much is left over by deducting the paid bills only.", 0.0, False, Settings(False)), [
-        change_text_align(Header("Settings Menu"), "center"),
-        change_text_align(Text("Please enter your budget for the month. This will calculate how much is left over by deducting the paid bills only."), "center"),
-        "\n",
-        "Budget: ", TextBox("budget", 0.0, "number"),
-        "\n",
-        Button("Cancel", "home_page"),
-        Button("Calculate", "calculate_budget")
-    ])
+    create_page(
+        State(
+            [],
+            "Please enter your budget for the month. This will calculate how much of your budget is left.",
+            0.0,
+            False,
+            Settings(False)
+        ),
+        [
+            change_text_align(Header("Budgeting Menu"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            "\n",
+            change_text_align(Text("Please enter your budget for the month. This will calculate how much of your budget is left."), "center"),
+            "\n",
+            "Budget: ", TextBox("budget", 0.0, "number"),
+            "\n",
+            Button("Calculate", "calculate_budget")
+        ]
+    )
 )
 
 
 # calculate_budget
+# Some paid bills and some unpaid bills
 assert_equal(
     calculate_budget(
         State([
@@ -592,51 +768,131 @@ assert_equal(
         ], "", 0.0, False, Settings(False)),
         500.0
     ),
-    create_page(State([
-        Bill("1", "Electricity", 75.0, True),
-        Bill("2", "Internet", 60.0, False)
-    ], "Your leftover budget is: 425.0", 500.0, False, Settings(False)), [
-        change_text_align(Header("Settings Menu"), "center"),
-        change_text_align(Text("Please enter your budget for the month. This will calculate how much of your budget is left by deducting the paid bills."), "center"),
-        "\n",
-        "Budget: ", TextBox("budget", 0.0, "number"),
-        "\n",
-        Button("Cancel", "home_page"),
-        Button("Calculate", "calculate_budget"),
-        "\n",
-        change_text_align(Text("Your leftover budget is: 425.0"), "center")
-    ])
+    create_page(
+        State([
+            Bill("1", "Electricity", 75.0, True),
+            Bill("2", "Internet", 60.0, False)
+        ],
+        "Please enter your budget for the month. This will calculate how much of your budget is left.",
+        500.0,
+        False,
+        Settings(False)),
+        [
+            change_text_align(Header("Budgeting Menu"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            "\n",
+            change_text_align(
+                Text("Please enter your budget for the month. This will calculate how much of your budget is left."),
+                "center"
+            ),
+            "\n",
+            "Budget: ", TextBox("budget", 500.0, "number"),
+            "\n",
+            Button("Calculate", "calculate_budget"),
+            "\n",
+            change_text_align(
+                Text("Your leftover budget only including paid bills: 425.0"),
+                "center"
+            ),
+            "\n",
+            change_text_align(
+                Text("Your total leftover budget including all bills: 365.0"),
+                "center"
+            )
+        ]
+    )
+)
+
+# No bills
+assert_equal(
+    calculate_budget(
+        State([], "", 0.0, False, Settings(False)),
+        500.0
+    ),
+    create_page(
+        State(
+            [],
+            "Please enter your budget for the month. This will calculate how much of your budget is left.",
+            500.0,
+            False,
+            Settings(False)
+        ),
+        [
+            change_text_align(Header("Budgeting Menu"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            "\n",
+            change_text_align(
+                Text("Please enter your budget for the month. This will calculate how much of your budget is left."),
+                "center"
+            ),
+            "\n",
+            "Budget: ", TextBox("budget", 500.0, "number"),
+            "\n",
+            Button("Calculate", "calculate_budget"),
+            "\n",
+            change_text_align(
+                Text("Your leftover budget only including paid bills: 500.0"),
+                "center"
+            ),
+            "\n",
+            change_text_align(
+                Text("Your total leftover budget including all bills: 500.0"),
+                "center"
+            )
+        ]
+    )
 )
 
 
 # settings_page
 assert_equal(
     settings_page(State([], "", 0.0, False, Settings(False))),
-    create_page(State([], "Edit settings to your preference.", 0.0, False, Settings(False)), [
-        change_text_align(Header("Settings Menu"), "center"),
-        change_text_align(Text("Edit settings to your preference."), "center"),
-        "\n",
-        "Turn on dark mode", Button("Toggle", "toggle_dark_mode"),
-        "\n",
-        Button("Return to home", "home_page")
-    ])
+    create_page(
+        State([], "Edit settings to your preference.", 0.0, False, Settings(False)),
+        [
+            change_text_align(Header("Settings Menu"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            "\n",
+            change_text_align(Text("Edit settings to your preference."), "center"),
+            "\n",
+            "Turn on dark mode", Button("Toggle", "toggle_dark_mode"),
+            "\n"
+        ]
+    )
 )
 
 
 # toggle_dark_mode
 assert_equal(
     toggle_dark_mode(State([], "", 0.0, False, Settings(False))),
-    create_page(State([], "Edit settings to your preference.", 0.0, False, Settings(True)), [
-        change_text_align(Header("Settings Menu"), "center"),
-        change_text_align(Text("Edit settings to your preference."), "center"),
-        "\n",
-        "Turn on dark mode", Button("Toggle", "toggle_dark_mode"),
-        "\n",
-        Button("Return to home", "home_page")
-    ])
+    create_page(
+        State([], "Edit settings to your preference.", 0.0, False, Settings(True)),
+        [
+            change_text_align(Header("Settings Menu"), "center"),
+            "\n",
+            Button("Home", "home_page"),
+            Button("Bills", "bills_page"),
+            Button("Budgeting", "budget_page"),
+            Button("Settings", "settings_page"),
+            "\n",
+            change_text_align(Text("Edit settings to your preference."), "center"),
+            "\n",
+            "Turn on dark mode", Button("Toggle", "toggle_dark_mode"),
+            "\n"
+        ]
+    )
 )
 
-
 start_server(State([], "", 0.0, False, Settings(False)))
-
-
